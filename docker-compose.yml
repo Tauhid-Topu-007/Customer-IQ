@@ -1,0 +1,25 @@
+# Backend + ML service + MongoDB. Train the models first (artifacts/ is mounted into the ML service).
+# The frontend runs with `npm run dev` or deploys separately (e.g. Vercel).
+services:
+  mongo:
+    image: mongo:7
+    volumes: [mongo_data:/data/db]
+    ports: ["27017:27017"]
+  ml-service:
+    build: ./ml-service
+    environment:
+      MODEL_DIR: /artifacts
+    volumes: ["./artifacts:/artifacts:ro"]
+    ports: ["8000:8000"]
+  backend:
+    build: ./backend
+    environment:
+      PORT: 5000
+      MONGODB_URI: mongodb://mongo:27017/customeriq
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in your shell or a .env file next to docker-compose.yml}
+      ML_SERVICE_URL: http://ml-service:8000
+      CLIENT_URL: http://localhost:5173
+    depends_on: [mongo, ml-service]
+    ports: ["5000:5000"]
+volumes:
+  mongo_data:
